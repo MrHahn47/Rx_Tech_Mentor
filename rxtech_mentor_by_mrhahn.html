@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RxTech Mentor by MrHahn</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              300: '#FDBA74',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F9FAFB;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Main Container -->
+  <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex-1 flex flex-col gap-5">
+
+    <!-- 1. HEADER (No top-right utility strip) -->
+    <header class="bg-white border border-gray-200 rounded-2xl px-5 py-4 card-shadow flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center shrink-0">
+          <!-- Mortar & Pestle / Rx Icon -->
+          <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-gray-900 leading-tight">
+            RxTech Mentor <span class="font-medium text-gray-500">by MrHahn</span>
+          </h1>
+          <p class="font-mono text-[11px] sm:text-xs text-gray-500 tracking-wide mt-0.5 uppercase">
+            PHARMACY TECH PRACTICE // v1.1
+          </p>
+        </div>
+      </div>
+
+      <!-- Clean Right-Aligned Status Cue (No Backup/Import/Reset buttons) -->
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-50 border border-gray-200 font-mono text-[11px] text-gray-600">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Self-Practice &middot; Progress Saved Locally
+        </span>
+      </div>
+    </header>
+
+    <!-- 2. DASHBOARD VIEW (Default landing: 2x2 big module cards + 4 live KPI cards; no question canvas, no status banner) -->
+    <div id="dashboardView" class="flex-1 flex flex-col gap-5 sm:gap-6">
+      <section aria-label="Module Selection Grid">
+        <div id="dashboardModuleGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <section aria-label="Live Progress KPIs">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <!-- KPI 1: Total Answered -->
+          <div class="bg-white border border-gray-200 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 card-shadow">
+            <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Total Answered</p>
+            <p class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1 tabular-nums">
+              <span id="kpiAnswered">0</span><span class="text-base font-medium text-gray-400"> / 121</span>
+            </p>
+            <p class="text-xs text-gray-500 mt-0.5">Across all 4 modules</p>
+          </div>
+          <!-- KPI 2: Current Accuracy -->
+          <div class="bg-white border border-gray-200 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 card-shadow">
+            <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Current Accuracy</p>
+            <p id="kpiAccuracy" class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1 tabular-nums">—</p>
+            <p id="kpiAccuracySub" class="text-xs text-gray-500 mt-0.5">Unlocks as you review</p>
+          </div>
+          <!-- KPI 3: Topics Completed -->
+          <div class="bg-white border border-gray-200 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 card-shadow">
+            <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Topics Completed</p>
+            <p class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1 tabular-nums">
+              <span id="kpiCompleted">0</span><span class="text-base font-medium text-gray-400"> / 4</span>
+            </p>
+            <p class="text-xs text-gray-500 mt-0.5">100% answered &amp; reviewed</p>
+          </div>
+          <!-- KPI 4: Missed Items Queue -->
+          <div class="bg-white border border-gray-200 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 card-shadow">
+            <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Missed Items Queue</p>
+            <p id="kpiMissed" class="text-2xl sm:text-3xl font-bold text-brand-600 mt-1 tabular-nums">0</p>
+            <p class="text-xs text-gray-500 mt-0.5">Flagged for re-study</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. QUIZ WORKSPACE VIEW (KPI cards hidden; left sidebar on >=768px, compact top strip on <768px) -->
+    <div id="quizView" class="hidden flex-1 flex flex-col gap-4">
+      <!-- Phone (< 768px) Compact Top Strip -->
+      <div class="flex md:hidden items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 flex-nowrap">
+        <button id="mobileBackToDashboardBtn" type="button"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 card-shadow">
+          &larr; Dashboard
+        </button>
+        <div id="mobileModulePills" class="flex items-center gap-2 flex-nowrap">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Desktop / iPad (>= 768px) Split Layout -->
+      <div class="flex-1 flex flex-col md:flex-row gap-4 sm:gap-5 items-stretch">
+        <!-- Left Sidebar (hidden on phone) -->
+        <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 shrink-0 gap-3" aria-label="Module Navigation Sidebar">
+          <button id="backToDashboardBtn" type="button"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-sm font-semibold text-gray-700 transition-colors card-shadow">
+            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back to Dashboard
+          </button>
+          <div id="sidebarModuleList" class="flex flex-col gap-2.5">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </aside>
+
+        <!-- Main Question / Review Canvas + Bottom Status Banner (Quiz Mode Only) -->
+        <div class="flex-1 min-w-0 flex flex-col gap-4">
+          <main id="mainCanvas" class="flex-1 flex flex-col">
+            <!-- Populated dynamically: either Practice View or End-of-Topic Review Mode -->
+          </main>
+
+          <footer id="statusBanner" class="rounded-2xl border px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-2.5 text-sm transition-colors">
+            <!-- Populated dynamically -->
+          </footer>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Confirmation Modal (Never use alert()/confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/40 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="bg-white border border-gray-200 rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-gray-900">Reset this topic?</h3>
+      <p id="confirmBody" class="text-sm text-gray-600 mt-2">
+        This will clear your saved answers and review status for this topic only. Other topics will remain untouched.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 mt-5">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors">
+          Reset Topic
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. ISOLATED STORAGE CONFIG
+         ====================================================================== */
+      const STORAGE_KEY = 'rxtech_mentor_v1';
+      const SCHEMA_VERSION = 1;
+
+      /* ======================================================================
+         2. CURATED 121-ITEM QUESTION BANK
+            - abbr: Abbreviations & Units (20 items)
+            - brand: Brand, Generic & Indications (28 items)
+            - ivcalc: IV & Clinical Calculations (23 items)
+            - nonsterile: Non-Sterile Math (50 items, Ahmad Muttaqin pack)
+         ====================================================================== */
+      const TOPICS = [
+        { id: 'abbr', title: 'Abbreviations & Units', shortTitle: 'Abbreviations & Units', total: 20, icon: 'tag' },
+        { id: 'brand', title: 'Brand, Generic & Indications', shortTitle: 'Brand, Generic & Indications', total: 28, icon: 'pill' },
+        { id: 'ivcalc', title: 'IV & Clinical Calculations', shortTitle: 'IV & Clinical Calc', total: 23, icon: 'drop' },
+        { id: 'nonsterile', title: 'Non-Sterile Math', shortTitle: 'Non-Sterile Math', total: 50, icon: 'flask' },
+      ];
+
+      const QUESTIONS = [
+        /* ------------------------------------------------------------------
+           MODULE 1: ABBREVIATIONS & UNITS (20 items)
+           ------------------------------------------------------------------ */
+        { id: 'abbr-1', topic: 'abbr', section: 'IV SOLUTIONS', stem: 'What does the IV solution abbreviation "D5W" stand for?', options: ['5% dextrose in lactated Ringer’s', '0.9% sodium chloride', '5% dextrose in water', '0.45% sodium chloride'], answer: 2, rationale: 'D5W stands for 5% dextrose (5 g/100 mL) in water. It is commonly used as a diluent or maintenance fluid.' },
+        { id: 'abbr-2', topic: 'abbr', section: 'IV SOLUTIONS', stem: 'What is the composition of "NS" (normal saline)?', options: ['0.45% sodium chloride', '0.9% sodium chloride', '0.225% sodium chloride', '5% dextrose in 0.9% sodium chloride'], answer: 1, rationale: 'NS (0.9% NaCl) is isotonic with blood plasma and contains 0.9 g of sodium chloride per 100 mL.' },
+        { id: 'abbr-3', topic: 'abbr', section: 'IV SOLUTIONS', stem: 'What does "1/2NS" represent?', options: ['0.9% sodium chloride', '0.45% sodium chloride', '0.225% sodium chloride', '5% dextrose in water'], answer: 1, rationale: 'Half-normal saline (1/2NS) is half the concentration of 0.9% NaCl, which equals 0.45% sodium chloride.' },
+        { id: 'abbr-4', topic: 'abbr', section: 'IV SOLUTIONS', stem: 'What does "1/4NS" represent?', options: ['0.45% sodium chloride', '0.9% sodium chloride', '0.225% sodium chloride', '2.5% dextrose in water'], answer: 2, rationale: 'Quarter-normal saline (1/4NS) is one-fourth of 0.9% NaCl, which equals 0.225% sodium chloride.' },
+        { id: 'abbr-5', topic: 'abbr', section: 'IV SOLUTIONS', stem: 'What does the IV abbreviation "D5LR" stand for?', options: ['5% dextrose in normal saline', '5% dextrose in lactated Ringer’s', '5% dextrose in half-normal saline', 'Lactated Ringer’s without dextrose'], answer: 1, rationale: 'D5LR is 5% dextrose in lactated Ringer’s injection, a balanced electrolyte solution with added dextrose.' },
+        { id: 'abbr-6', topic: 'abbr', section: 'SIG CODES', stem: 'What does the sig abbreviation "bid" mean?', options: ['Once daily', 'Twice daily', 'Three times daily', 'Four times daily'], answer: 1, rationale: '"bid" comes from the Latin "bis in die," meaning twice daily.' },
+        { id: 'abbr-7', topic: 'abbr', section: 'SIG CODES', stem: 'What does the sig abbreviation "tid" mean?', options: ['Twice daily', 'Three times daily', 'Four times daily', 'Every other day'], answer: 1, rationale: '"tid" comes from the Latin "ter in die," meaning three times daily.' },
+        { id: 'abbr-8', topic: 'abbr', section: 'SIG CODES', stem: 'What does the sig abbreviation "qid" mean?', options: ['Every 4 hours', 'Twice daily', 'Three times daily', 'Four times daily'], answer: 3, rationale: '"qid" comes from the Latin "quater in die," meaning four times daily (not to be confused with q4h).' },
+        { id: 'abbr-9', topic: 'abbr', section: 'SIG CODES', stem: 'What does the sig abbreviation "prn" mean?', options: ['Immediately', 'At bedtime', 'As needed', 'Before meals'], answer: 2, rationale: '"prn" comes from the Latin "pro re nata," meaning as needed.' },
+        { id: 'abbr-10', topic: 'abbr', section: 'SIG CODES', stem: 'What does the order designation "stat" mean?', options: ['As needed', 'Immediately', 'Before meals', 'Every evening'], answer: 1, rationale: '"stat" comes from the Latin "statim," meaning immediately / right away.' },
+        { id: 'abbr-11', topic: 'abbr', section: 'SIG CODES', stem: 'To prevent medication errors, how should the error-prone abbreviation "qd" be written?', options: ['q.d.', 'daily (written out)', 'od', 'q24h only'], answer: 1, rationale: '"qd" is on The Joint Commission "Do Not Use" list because it can be misread as "qid" or "qod". Always write "daily".' },
+        { id: 'abbr-12', topic: 'abbr', section: 'SIG CODES', stem: 'What does the sig abbreviation "ac" mean?', options: ['After meals', 'Before meals', 'With food', 'At bedtime'], answer: 1, rationale: '"ac" comes from the Latin "ante cibum," meaning before meals.' },
+        { id: 'abbr-13', topic: 'abbr', section: 'SIG CODES', stem: 'What does the sig abbreviation "pc" mean?', options: ['Before meals', 'After meals', 'By mouth', 'On an empty stomach'], answer: 1, rationale: '"pc" comes from the Latin "post cibum," meaning after meals.' },
+        { id: 'abbr-14', topic: 'abbr', section: 'ROUTES', stem: 'What does the route abbreviation "po" mean?', options: ['By rectum', 'By mouth', 'Under the tongue', 'Intramuscular'], answer: 1, rationale: '"po" comes from the Latin "per os," meaning by mouth (orally).' },
+        { id: 'abbr-15', topic: 'abbr', section: 'CHEMICAL SYMBOLS', stem: 'Which element is represented by the chemical symbol "Cl"?', options: ['Calcium', 'Chloride / Chlorine', 'Carbon', 'Chromium'], answer: 1, rationale: 'Cl stands for chlorine/chloride. Calcium is Ca.' },
+        { id: 'abbr-16', topic: 'abbr', section: 'CHEMICAL SYMBOLS', stem: 'Which element is represented by the chemical symbol "Na"?', options: ['Nitrogen', 'Sodium', 'Potassium', 'Nickel'], answer: 1, rationale: 'Na comes from the Latin "natrium" and represents sodium (e.g., NaCl = sodium chloride).' },
+        { id: 'abbr-17', topic: 'abbr', section: 'CHEMICAL SYMBOLS', stem: 'Which element is represented by the chemical symbol "K"?', options: ['Calcium', 'Sodium', 'Potassium', 'Magnesium'], answer: 2, rationale: 'K comes from the Latin "kalium" and represents potassium (e.g., KCl = potassium chloride).' },
+        { id: 'abbr-18', topic: 'abbr', section: 'UNITS', stem: 'What does the pharmacy unit "mEq" stand for?', options: ['Milligram equivalent', 'Milliequivalent', 'Microequivalent', 'Milliliter equivalent'], answer: 1, rationale: 'mEq stands for milliequivalent, commonly used to dose electrolytes such as potassium and sodium.' },
+        { id: 'abbr-19', topic: 'abbr', section: 'UNITS', stem: 'What does "mcg" stand for, and how many mcg are in 1 mg?', options: ['Milligram; 100 mcg = 1 mg', 'Microgram; 1,000 mcg = 1 mg', 'Microgram; 100 mcg = 1 mg', 'Milligram; 1,000 mcg = 1 mg'], answer: 1, rationale: 'mcg stands for microgram. 1 mg = 1,000 mcg. Note: mcg is preferred over the error-prone Greek symbol μg.' },
+        { id: 'abbr-20', topic: 'abbr', section: 'UNITS', stem: 'What does the metric unit "g" stand for, and how many mg are in 1 g?', options: ['Grain; 65 mg = 1 g', 'Gram; 100 mg = 1 g', 'Gram; 1,000 mg = 1 g', 'Gram; 10 mg = 1 g'], answer: 2, rationale: 'g stands for gram. 1 gram (g) = 1,000 milligrams (mg).' },
+
+        /* ------------------------------------------------------------------
+           MODULE 2: BRAND, GENERIC & INDICATIONS (28 items)
+           ------------------------------------------------------------------ */
+        { id: 'brand-1', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the brand name for glipizide?', options: ['Glucophage', 'Glucotrol', 'Januvia', 'Diabeta'], answer: 1, rationale: 'Glipizide (brand: Glucotrol) is a sulfonylurea oral antihyperglycemic used to manage type 2 diabetes.' },
+        { id: 'brand-2', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the brand name for hydrocodone/acetaminophen?', options: ['Percocet', 'Norco', 'Ultram', 'Dilaudid'], answer: 1, rationale: 'Hydrocodone/acetaminophen is marketed as Norco (and Vicodin). Percocet is oxycodone/acetaminophen.' },
+        { id: 'brand-3', topic: 'brand', section: 'BRAND / GENERIC', stem: 'Zidovudine (AZT) is marketed under which brand name?', options: ['Retrovir', 'Epivir', 'Sustiva', 'Truvada'], answer: 0, rationale: 'Zidovudine (Retrovir) is an antiretroviral (NRTI) used in the management of HIV infection.' },
+        { id: 'brand-4', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the primary therapeutic class of cyclosporine (Sandimmune / Neoral)?', options: ['Antibiotic', 'Immunosuppressant', 'Loop diuretic', 'Anticonvulsant'], answer: 1, rationale: 'Cyclosporine is a calcineurin inhibitor immunosuppressant used to prevent organ transplant rejection.' },
+        { id: 'brand-5', topic: 'brand', section: 'BRAND / GENERIC', stem: 'Lomotil is the brand name for which antidiarrheal combination?', options: ['Loperamide/simethicone', 'Diphenoxylate/atropine', 'Bismuth subsalicylate', 'Dicyclomine/phenobarbital'], answer: 1, rationale: 'Diphenoxylate/atropine (Lomotil) is a Schedule V antidiarrheal; atropine is added to discourage abuse.' },
+        { id: 'brand-6', topic: 'brand', section: 'BRAND / GENERIC', stem: 'Clonidine (Catapres) is primarily used for which indication?', options: ['Hypertension', 'Hyperlipidemia', 'Hypothyroidism', 'Asthma'], answer: 0, rationale: 'Clonidine (Catapres) is a central alpha-2 agonist primarily used to treat hypertension (also ADHD/withdrawal off-label).' },
+        { id: 'brand-7', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the brand name for oxytocin?', options: ['Pitocin', 'Methergine', 'Cytotec', 'Magnesium sulfate'], answer: 0, rationale: 'Oxytocin (Pitocin) is a uterotonic hormone used to induce labor and control postpartum hemorrhage.' },
+        { id: 'brand-8', topic: 'brand', section: 'INDICATIONS', stem: 'Carboplatin belongs to which drug class?', options: ['Antineoplastic (platinum alkylating agent)', 'Antifungal', 'Antiviral', 'Anticoagulant'], answer: 0, rationale: 'Carboplatin is a platinum-based chemotherapy agent used to treat solid tumors such as ovarian and lung cancers.' },
+        { id: 'brand-9', topic: 'brand', section: 'INDICATIONS', stem: 'Doxorubicin is an anthracycline chemotherapy drug noted for which dose-limiting toxicity?', options: ['Ototoxicity', 'Cardiotoxicity', 'Hyperglycemia', 'Hypokalemia'], answer: 1, rationale: 'Doxorubicin (Adriamycin) carries a well-known risk of cumulative dose-dependent cardiotoxicity.' },
+        { id: 'brand-10', topic: 'brand', section: 'INDICATIONS', stem: 'Rifampin (Rifadin) is primarily used to treat which condition?', options: ['Tuberculosis (TB)', 'Gout', 'Heart failure', 'Glaucoma'], answer: 0, rationale: 'Rifampin is a core antimycobacterial agent used to treat tuberculosis and can turn body fluids orange-red.' },
+        { id: 'brand-11', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the brand name for hydromorphone?', options: ['Duragesic', 'Dilaudid', 'Demerol', 'Morphabond'], answer: 1, rationale: 'Hydromorphone (Dilaudid) is a potent high-alert opioid analgesic for severe pain.' },
+        { id: 'brand-12', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the generic name for Taxotere?', options: ['Paclitaxel', 'Docetaxel', 'Vincristine', 'Cisplatin'], answer: 1, rationale: 'Docetaxel (Taxotere) is a taxane chemotherapy agent used in breast, lung, and prostate cancers.' },
+        { id: 'brand-13', topic: 'brand', section: 'BRAND / GENERIC', stem: 'Celebrex is the brand name for which COX-2 selective NSAID?', options: ['Meloxicam', 'Celecoxib', 'Ibuprofen', 'Naproxen'], answer: 1, rationale: 'Celecoxib (Celebrex) is a selective COX-2 inhibitor used for pain and inflammation (e.g., arthritis).' },
+        { id: 'brand-14', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the brand name for rosuvastatin?', options: ['Lipitor', 'Crestor', 'Zocor', 'Pravachol'], answer: 1, rationale: 'Rosuvastatin (Crestor) is a high-intensity HMG-CoA reductase inhibitor (statin) for hyperlipidemia.' },
+        { id: 'brand-15', topic: 'brand', section: 'BRAND / GENERIC', stem: 'Diltiazem (Cardizem) belongs to which class of cardiovascular drugs?', options: ['ACE inhibitor', 'Calcium channel blocker', 'Beta-blocker', 'Loop diuretic'], answer: 1, rationale: 'Diltiazem is a non-dihydropyridine calcium channel blocker used for hypertension, angina, and rate control.' },
+        { id: 'brand-16', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the primary indication for omeprazole (Prilosec)?', options: ['GERD / peptic ulcer disease', 'Type 2 diabetes', 'Atrial fibrillation', 'Rheumatoid arthritis'], answer: 0, rationale: 'Omeprazole is a proton pump inhibitor (PPI) that reduces gastric acid secretion.' },
+        { id: 'brand-17', topic: 'brand', section: 'BRAND / GENERIC', stem: 'Phenytoin (Dilantin) is classified as which type of medication?', options: ['Anticonvulsant', 'Antidepressant', 'Antihistamine', 'Anticoagulant'], answer: 0, rationale: 'Phenytoin (Dilantin) is a narrow-therapeutic-index anticonvulsant used to prevent seizures.' },
+        { id: 'brand-18', topic: 'brand', section: 'BRAND / GENERIC', stem: 'What is the brand name for furosemide?', options: ['Aldactone', 'Lasix', 'Microzide', 'Bumex'], answer: 1, rationale: 'Furosemide (Lasix) is a potent loop diuretic used to manage edema and heart failure.' },
+        { id: 'brand-19', topic: 'brand', section: 'INDICATIONS', stem: 'Lisinopril (Prinivil / Zestril) belongs to which antihypertensive class?', options: ['ARB', 'ACE inhibitor', 'Thiazide diuretic', 'Beta-blocker'], answer: 1, rationale: 'Lisinopril is an angiotensin-converting enzyme (ACE) inhibitor; a classic side effect is dry cough.' },
+        { id: 'brand-20', topic: 'brand', section: 'INDICATIONS', stem: 'Metformin (Glucophage) is first-line oral therapy for which condition?', options: ['Type 2 diabetes mellitus', 'Hypothyroidism', 'GERD', 'Hypertension'], answer: 0, rationale: 'Metformin is a biguanide that lowers hepatic glucose production and improves insulin sensitivity.' },
+        { id: 'brand-21', topic: 'brand', section: 'INDICATIONS', stem: 'Atorvastatin (Lipitor) is primarily prescribed to lower what?', options: ['Blood pressure', 'LDL cholesterol', 'Blood glucose', 'Potassium'], answer: 1, rationale: 'Atorvastatin is a statin that inhibits HMG-CoA reductase to reduce LDL cholesterol.' },
+        { id: 'brand-22', topic: 'brand', section: 'INDICATIONS', stem: 'Amlodipine (Norvasc) is a dihydropyridine calcium channel blocker used for:', options: ['Hypertension and angina', 'Bacterial pneumonia', 'Seizure prophylaxis', 'Constipation'], answer: 0, rationale: 'Amlodipine relaxes vascular smooth muscle to lower blood pressure and prevent angina.' },
+        { id: 'brand-23', topic: 'brand', section: 'INDICATIONS', stem: 'IV vancomycin is primarily used to treat serious infections caused by:', options: ['Gram-positive bacteria (e.g., MRSA)', 'Fungi', 'Influenza virus', 'Protozoa'], answer: 0, rationale: 'Vancomycin is a glycopeptide antibiotic effective against serious Gram-positive infections including MRSA.' },
+        { id: 'brand-24', topic: 'brand', section: 'INDICATIONS', stem: 'Piperacillin/tazobactam (Zosyn) is best described as:', options: ['Broad-spectrum beta-lactam/beta-lactamase inhibitor antibiotic', 'Antifungal agent', 'Antiviral agent', 'Electrolyte supplement'], answer: 0, rationale: 'Zosyn combines piperacillin with tazobactam to cover a wide range of Gram-positive, Gram-negative, and anaerobic bacteria.' },
+        { id: 'brand-25', topic: 'brand', section: 'INDICATIONS', stem: 'Ondansetron (Zofran) is used to treat or prevent:', options: ['Nausea and vomiting', 'Hypertension', 'Pain', 'Infection'], answer: 0, rationale: 'Ondansetron is a 5-HT3 receptor antagonist antiemetic widely used for chemotherapy and post-op nausea.' },
+        { id: 'brand-26', topic: 'brand', section: 'INDICATIONS', stem: 'Heparin is classified as a high-alert medication in which drug class?', options: ['Anticoagulant', 'Antiarrhythmic', 'Analgesic', 'Antibiotic'], answer: 0, rationale: 'Heparin is an injectable anticoagulant used to prevent and treat thromboembolism (DVT/PE).' },
+        { id: 'brand-27', topic: 'brand', section: 'INDICATIONS', stem: 'Which type of insulin can typically be administered both subcutaneously and intravenously?', options: ['Insulin glargine (Lantus)', 'NPH insulin', 'Regular insulin', 'Insulin detemir (Levemir)'], answer: 2, rationale: 'Regular insulin is short-acting and clear, making it suitable for IV infusion (e.g., DKA, hyperkalemia).' },
+        { id: 'brand-28', topic: 'brand', section: 'INDICATIONS', stem: 'Acetaminophen (Tylenol) has which two primary clinical effects?', options: ['Analgesic and antipyretic', 'Anti-inflammatory and anticoagulant', 'Antibiotic and analgesic', 'Diuretic and antipyretic'], answer: 0, rationale: 'Acetaminophen relieves pain (analgesic) and reduces fever (antipyretic), with minimal anti-inflammatory action.' },
+
+        /* ------------------------------------------------------------------
+           MODULE 3: IV & CLINICAL CALCULATIONS (23 items)
+           ------------------------------------------------------------------ */
+        { id: 'iv-1', topic: 'ivcalc', section: 'UNIT CONVERSIONS', stem: 'Convert 0.25 g to milligrams (mg).', options: ['25 mg', '250 mg', '2.5 mg', '2,500 mg'], answer: 1, rationale: '1 g = 1,000 mg. Therefore, 0.25 g × 1,000 = 250 mg.' },
+        { id: 'iv-2', topic: 'ivcalc', section: 'UNIT CONVERSIONS', stem: 'Convert 500 mcg to milligrams (mg).', options: ['0.05 mg', '0.5 mg', '5 mg', '50 mg'], answer: 1, rationale: '1,000 mcg = 1 mg. Therefore, 500 mcg ÷ 1,000 = 0.5 mg.' },
+        { id: 'iv-3', topic: 'ivcalc', section: 'UNIT CONVERSIONS', stem: 'Convert 1.5 L to milliliters (mL).', options: ['150 mL', '1,050 mL', '1,500 mL', '15,000 mL'], answer: 2, rationale: '1 L = 1,000 mL. Therefore, 1.5 L × 1,000 = 1,500 mL.' },
+        { id: 'iv-4', topic: 'ivcalc', section: 'UNIT CONVERSIONS', stem: 'A patient weighs 154 lb. What is the patient’s weight in kilograms (kg)?', options: ['65 kg', '70 kg', '77 kg', '80 kg'], answer: 1, rationale: '1 kg ≈ 2.2 lb. 154 lb ÷ 2.2 = 70 kg.' },
+        { id: 'iv-5', topic: 'ivcalc', section: 'ORAL / TAPER MATH', stem: 'A prednisone taper reads: 40 mg daily × 3 days, 30 mg daily × 3 days, 20 mg daily × 3 days, 10 mg daily × 3 days. How many 10 mg tablets are needed in total?', options: ['20 tablets', '25 tablets', '30 tablets', '35 tablets'], answer: 2, rationale: 'Total mg = (40×3) + (30×3) + (20×3) + (10×3) = 120 + 90 + 60 + 30 = 300 mg. 300 mg ÷ 10 mg/tab = 30 tablets.' },
+        { id: 'iv-6', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'Order: metoclopramide 10 mg IV. Stock vial: 5 mg/mL. What volume should you draw up?', options: ['0.5 mL', '1 mL', '2 mL', '5 mL'], answer: 2, rationale: 'Volume = Dose ÷ Concentration = 10 mg ÷ 5 mg/mL = 2 mL.' },
+        { id: 'iv-7', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'Order: naloxone 0.4 mg IV. Stock vial: 0.4 mg/mL. What volume is needed?', options: ['0.1 mL', '0.4 mL', '1 mL', '2 mL'], answer: 2, rationale: '0.4 mg ÷ 0.4 mg/mL = 1 mL.' },
+        { id: 'iv-8', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'Order: dexamethasone 6 mg IV. Stock vial: 4 mg/mL. What volume is needed?', options: ['1 mL', '1.5 mL', '2 mL', '2.5 mL'], answer: 1, rationale: '6 mg ÷ 4 mg/mL = 1.5 mL.' },
+        { id: 'iv-9', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'Order: digoxin 0.125 mg IV. Stock ampule: 0.25 mg/mL (250 mcg/mL). What volume is needed?', options: ['0.25 mL', '0.5 mL', '1 mL', '2 mL'], answer: 1, rationale: '0.125 mg ÷ 0.25 mg/mL = 0.5 mL.' },
+        { id: 'iv-10', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'Order: digoxin 250 mcg PO. Tablets available: 0.125 mg. How many tablets per dose?', options: ['0.5 tablet', '1 tablet', '2 tablets', '4 tablets'], answer: 2, rationale: 'Convert 250 mcg to 0.25 mg. 0.25 mg ÷ 0.125 mg/tablet = 2 tablets.' },
+        { id: 'iv-11', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'Order: gentamicin 80 mg IV. Stock vial: 40 mg/mL. What volume is drawn up?', options: ['1 mL', '2 mL', '3 mL', '4 mL'], answer: 1, rationale: '80 mg ÷ 40 mg/mL = 2 mL.' },
+        { id: 'iv-12', topic: 'ivcalc', section: 'DOSE / VOLUME', stem: 'A pediatric order calls for gentamicin 2.5 mg/kg/dose for a 16 kg child. What is the single dose in mg?', options: ['20 mg', '32 mg', '40 mg', '48 mg'], answer: 2, rationale: '16 kg × 2.5 mg/kg = 40 mg per dose.' },
+        { id: 'iv-13', topic: 'ivcalc', section: 'ELECTROLYTES', stem: 'Order: sodium bicarbonate 50 mEq IV. Stock vial: 1 mEq/mL (8.4%). What volume is needed?', options: ['25 mL', '50 mL', '75 mL', '100 mL'], answer: 1, rationale: '50 mEq ÷ 1 mEq/mL = 50 mL.' },
+        { id: 'iv-14', topic: 'ivcalc', section: 'ELECTROLYTES', stem: 'A patient needs 40 mEq of KCl added to a 1 L bag. Stock KCl is 2 mEq/mL. How many mL of KCl stock are required?', options: ['10 mL', '20 mL', '40 mL', '80 mL'], answer: 1, rationale: '40 mEq ÷ 2 mEq/mL = 20 mL.' },
+        { id: 'iv-15', topic: 'ivcalc', section: 'IV FLOW RATE', stem: '1,000 mL of NS is ordered to infuse over 8 hours. What is the infusion rate in mL/hr?', options: ['100 mL/hr', '125 mL/hr', '150 mL/hr', '250 mL/hr'], answer: 1, rationale: 'Rate = Total volume ÷ Total hours = 1,000 mL ÷ 8 hr = 125 mL/hr.' },
+        { id: 'iv-16', topic: 'ivcalc', section: 'IV FLOW RATE', stem: 'A patient receives D5W 0.45% NS with 20 mEq KCl/L at 100 mL/hr for 24 hours. How many 1 L bags are needed?', options: ['1 bag', '2 bags', '2.4 bags (prepare 3 bags)', '4 bags'], answer: 2, rationale: '100 mL/hr × 24 hr = 2,400 mL = 2.4 L, so 3 one-liter bags are required to supply a full 24 hours.' },
+        { id: 'iv-17', topic: 'ivcalc', section: 'IV FLOW RATE', stem: 'An IV antibiotic bag of 250 mL must infuse over 90 minutes. What is the pump rate in mL/hr?', options: ['125 mL/hr', '150 mL/hr', '166.7 mL/hr', '200 mL/hr'], answer: 2, rationale: '90 minutes = 1.5 hours. Rate = 250 mL ÷ 1.5 hr = 166.7 mL/hr.' },
+        { id: 'iv-18', topic: 'ivcalc', section: 'CASE: X DISODIUM RECONSTITUTION', stem: 'A 1 g vial of "X disodium" powder is reconstituted with 9.6 mL sterile water to yield a final volume of 10 mL. What is the final concentration in mg/mL?', options: ['50 mg/mL', '100 mg/mL', '125 mg/mL', '200 mg/mL'], answer: 1, rationale: '1 g = 1,000 mg. 1,000 mg ÷ 10 mL final volume = 100 mg/mL.' },
+        { id: 'iv-19', topic: 'ivcalc', section: 'CASE: X DISODIUM RECONSTITUTION', stem: 'Using the reconstituted "X disodium" solution (100 mg/mL), what volume contains a 750 mg dose?', options: ['5 mL', '7.5 mL', '10 mL', '12.5 mL'], answer: 1, rationale: '750 mg ÷ 100 mg/mL = 7.5 mL.' },
+        { id: 'iv-20', topic: 'ivcalc', section: 'CASE: X DISODIUM RECONSTITUTION', stem: 'If the 750 mg dose (7.5 mL) is added to a 100 mL bag of NS (assume additive volume), what is the total volume?', options: ['100 mL', '105 mL', '107.5 mL', '110 mL'], answer: 2, rationale: 'Total volume = 100 mL + 7.5 mL = 107.5 mL.' },
+        { id: 'iv-21', topic: 'ivcalc', section: 'CASE: X DISODIUM RECONSTITUTION', stem: 'What is the approximate final concentration of 750 mg in 107.5 mL?', options: ['5.0 mg/mL', '7.0 mg/mL', '7.5 mg/mL', '10.0 mg/mL'], answer: 1, rationale: '750 mg ÷ 107.5 mL = 6.98 mg/mL ≈ 7.0 mg/mL.' },
+        { id: 'iv-22', topic: 'ivcalc', section: 'CASE: X DISODIUM RECONSTITUTION', stem: 'If the prepared "X disodium" IV bag is compounded at 08:30 on 15 Jan and has a 24-hour BUD, when does it expire?', options: ['20:30 on 15 Jan', '08:30 on 16 Jan', '08:30 on 17 Jan', '00:00 on 16 Jan'], answer: 1, rationale: 'Adding 24 hours to 08:30 on 15 Jan gives a BUD of 08:30 on 16 Jan.' },
+        { id: 'iv-23', topic: 'ivcalc', section: 'CASE: X DISODIUM RECONSTITUTION', stem: 'If the order is 750 mg q8h, how many 1 g vials of "X disodium" are needed for a 24-hour supply (ignoring leftover pooling)?', options: ['1 vial', '2 vials', '3 vials', '4 vials'], answer: 2, rationale: 'q8h = 3 doses in 24 hours. If each dose is prepared from a single-dose 1 g vial, 3 vials are required.' },
+
+        /* ------------------------------------------------------------------
+           MODULE 4: NON-STERILE MATH (50 items — Ahmad Muttaqin pack)
+           ------------------------------------------------------------------ */
+        // Section A: Percentage Strength & Concentration (10 items)
+        { id: 'ns-a1', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'How many grams of potassium permanganate are needed to prepare 500 mL of a 0.1% w/v solution?', options: ['0.05 g', '0.5 g', '5 g', '50 g'], answer: 1, rationale: '0.1% w/v = 0.1 g per 100 mL. For 500 mL: 0.1 g × 5 = 0.5 g.' },
+        { id: 'ns-a2', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'How many grams of boric acid are in 250 mL of a 3% w/v solution?', options: ['0.75 g', '3.0 g', '7.5 g', '12.0 g'], answer: 2, rationale: '3% w/v = 3 g per 100 mL. For 250 mL: 3 g × 2.5 = 7.5 g.' },
+        { id: 'ns-a3', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'Express a 0.05% w/v solution in mg/mL.', options: ['0.05 mg/mL', '0.5 mg/mL', '5 mg/mL', '50 mg/mL'], answer: 1, rationale: '0.05% w/v = 0.05 g per 100 mL = 50 mg per 100 mL = 0.5 mg/mL.' },
+        { id: 'ns-a4', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'How many grams of salicylic acid are needed to prepare 60 g of a 2% w/w ointment?', options: ['0.6 g', '1.2 g', '2.0 g', '12.0 g'], answer: 1, rationale: '2% w/w = 2 g per 100 g. For 60 g: 2 g × 0.6 = 1.2 g.' },
+        { id: 'ns-a5', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: '3 g of zinc oxide is mixed with 27 g of ointment base. What is the percentage strength w/w of zinc oxide?', options: ['3% w/w', '9% w/w', '10% w/w', '11.1% w/w'], answer: 2, rationale: 'Total weight = 3 g + 27 g = 30 g. % w/w = (3 ÷ 30) × 100 = 10% w/w.' },
+        { id: 'ns-a6', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'Express a 1:2,000 w/v solution as a percentage and as mg/mL.', options: ['0.5% w/v and 5 mg/mL', '0.05% w/v and 0.5 mg/mL', '0.02% w/v and 0.2 mg/mL', '0.005% w/v and 0.05 mg/mL'], answer: 1, rationale: '1 g in 2,000 mL = 0.05 g per 100 mL = 0.05% w/v. In mg/mL: 1,000 mg ÷ 2,000 mL = 0.5 mg/mL.' },
+        { id: 'ns-a7', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'How many mL of glycerin are in 200 mL of a 15% v/v glycerin solution?', options: ['15 mL', '20 mL', '30 mL', '45 mL'], answer: 2, rationale: '15% v/v = 15 mL per 100 mL. For 200 mL: 15 mL × 2 = 30 mL.' },
+        { id: 'ns-a8', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'How many mg of drug are in 15 mL of a 2.5% w/v solution?', options: ['37.5 mg', '250 mg', '375 mg', '500 mg'], answer: 2, rationale: '2.5% w/v = 2.5 g per 100 mL = 25 mg/mL. 25 mg/mL × 15 mL = 375 mg.' },
+        { id: 'ns-a9', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: 'Glycerin has a specific gravity of 1.25. How many grams of glycerin are needed to measure 80 mL?', options: ['64 g', '80 g', '100 g', '125 g'], answer: 2, rationale: 'Weight (g) = Volume (mL) × SG = 80 × 1.25 = 100 g.' },
+        { id: 'ns-a10', topic: 'nonsterile', section: 'SECTION A: PERCENTAGE STRENGTH', stem: '750 mg of lidocaine is dissolved and made up to 30 mL with purified water. What is the percentage strength w/v?', options: ['0.25% w/v', '1.5% w/v', '2.5% w/v', '25% w/v'], answer: 2, rationale: '750 mg = 0.75 g. (0.75 g ÷ 30 mL) × 100 = 2.5% w/v.' },
+
+        // Section B: Ratio Strengths & Dilution of Stock (8 items)
+        { id: 'ns-b1', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'How many mL of a 1:100 w/v stock solution are needed to prepare 500 mL of a 1:2,000 w/v solution?', options: ['10 mL', '25 mL', '50 mL', '100 mL'], answer: 1, rationale: '1:100 = 1%, 1:2,000 = 0.05%. V1 = (500 × 0.05) ÷ 1 = 25 mL, then water qs 500 mL.' },
+        { id: 'ns-b2', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'How many mL of a 10% w/v stock solution are needed to prepare 250 mL of a 2% w/v solution?', options: ['25 mL', '50 mL', '75 mL', '100 mL'], answer: 1, rationale: 'C1V1 = C2V2 → V1 = (250 × 2%) ÷ 10% = 50 mL.' },
+        { id: 'ns-b3', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'How many mL of 99% v/v isopropyl alcohol (IPA) are needed to prepare 500 mL of 70% v/v? (Also note water added.)', options: ['353.5 mL IPA + ~146.5 mL water', '350.0 mL IPA + ~150.0 mL water', '370.0 mL IPA + ~130.0 mL water', '250.0 mL IPA + ~250.0 mL water'], answer: 0, rationale: 'V1 = (500 × 70) ÷ 99 = 353.5 mL of 99% IPA, then water qs 500 mL (about 146.5 mL).' },
+        { id: 'ns-b4', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'A 1:500 w/v solution is diluted 1 in 10 (1 part solution plus 9 parts diluent). What is the final ratio strength and percentage?', options: ['1:5,000 (0.02% w/v)', '1:50 (2% w/v)', '1:500 (0.2% w/v)', '1:10,000 (0.01% w/v)'], answer: 0, rationale: 'Diluting 1:500 by a factor of 10 gives 1:5,000 w/v, which is 1 ÷ 5,000 × 100 = 0.02% w/v.' },
+        { id: 'ns-b5', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'How many mL of a 20% w/v sodium chloride stock are needed to prepare 1 L of a 0.9% w/v solution?', options: ['9 mL', '22.5 mL', '45 mL', '90 mL'], answer: 2, rationale: '1 L = 1,000 mL. V1 = (1,000 × 0.9%) ÷ 20% = 45 mL.' },
+        { id: 'ns-b6', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'How many mL of a 1:1,000 w/v stock are needed to prepare 120 mL of a 1:8,000 w/v solution?', options: ['12 mL', '15 mL', '20 mL', '30 mL'], answer: 1, rationale: 'V1 = (120 × 1,000) ÷ 8,000 = 15 mL.' },
+        { id: 'ns-b7', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: 'Prepare 100 mL of a 0.5% w/v solution from a 5% w/v stock. State the stock and diluent volumes.', options: ['5 mL stock + 95 mL diluent', '10 mL stock + 90 mL diluent', '20 mL stock + 80 mL diluent', '50 mL stock + 50 mL diluent'], answer: 1, rationale: 'V1 = (100 × 0.5%) ÷ 5% = 10 mL stock, plus 90 mL diluent (qs 100 mL).' },
+        { id: 'ns-b8', topic: 'nonsterile', section: 'SECTION B: RATIO & DILUTION', stem: '30 mL of a 40% w/v solution is diluted with water to a final volume of 120 mL. What is the final percentage strength?', options: ['8% w/v', '10% w/v', '13.3% w/v', '20% w/v'], answer: 1, rationale: 'C2 = (30 × 40%) ÷ 120 = 10% w/v.' },
+
+        // Section C: Alligation (8 items)
+        { id: 'ns-c1', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 60 g of 2% hydrocortisone cream from 1% and 2.5% hydrocortisone creams.', options: ['40 g of 2.5% cream and 20 g of 1% cream', '20 g of 2.5% cream and 40 g of 1% cream', '35 g of 2.5% cream and 25 g of 1% cream', '30 g of 2.5% cream and 30 g of 1% cream'], answer: 0, rationale: '2.5% parts = 2 − 1 = 1. 1% parts = 2.5 − 2 = 0.5. Total = 1.5 parts. 2.5%: (1/1.5)×60 = 40 g; 1%: (0.5/1.5)×60 = 20 g.' },
+        { id: 'ns-c2', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 100 g of 8% salicylic acid ointment from 5% and 20% salicylic acid ointments.', options: ['20 g of 20% and 80 g of 5%', '80 g of 20% and 20 g of 5%', '40 g of 20% and 60 g of 5%', '25 g of 20% and 75 g of 5%'], answer: 0, rationale: '20% parts = 8 − 5 = 3. 5% parts = 20 − 8 = 12. Total = 15 parts. 20%: (3/15)×100 = 20 g; 5%: (12/15)×100 = 80 g.' },
+        { id: 'ns-c3', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 500 mL of 70% v/v ethanol from 95% v/v ethanol and purified water (0%).', options: ['350.0 mL of 95% and 150.0 mL water', '368.4 mL of 95% and 131.6 mL water', '375.0 mL of 95% and 125.0 mL water', '400.0 mL of 95% and 100.0 mL water'], answer: 1, rationale: '95% parts = 70 − 0 = 70. Water parts = 95 − 70 = 25. Total = 95. 95%: (70/95)×500 = 368.4 mL; water = 131.6 mL.' },
+        { id: 'ns-c4', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 500 mL of 70% v/v ethanol from 95% v/v ethanol and 50% v/v ethanol.', options: ['222.2 mL of 95% and 277.8 mL of 50%', '250.0 mL of 95% and 250.0 mL of 50%', '277.8 mL of 95% and 222.2 mL of 50%', '200.0 mL of 95% and 300.0 mL of 50%'], answer: 0, rationale: '95% parts = 70 − 50 = 20. 50% parts = 95 − 70 = 25. Total = 45. 95%: (20/45)×500 = 222.2 mL; 50%: (25/45)×500 = 277.8 mL.' },
+        { id: 'ns-c5', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 120 g of 4% coal tar ointment from 10% and 2% coal tar ointments.', options: ['30 g of 10% and 90 g of 2%', '90 g of 10% and 30 g of 2%', '40 g of 10% and 80 g of 2%', '60 g of 10% and 60 g of 2%'], answer: 0, rationale: '10% parts = 4 − 2 = 2. 2% parts = 10 − 4 = 6. Total = 8 parts. 10%: (2/8)×120 = 30 g; 2%: (6/8)×120 = 90 g.' },
+        { id: 'ns-c6', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 250 mL of 40% v/v glycerin solution from 95% v/v and 20% v/v glycerin solutions.', options: ['66.7 mL of 95% and 183.3 mL of 20%', '183.3 mL of 95% and 66.7 mL of 20%', '100.0 mL of 95% and 150.0 mL of 20%', '83.3 mL of 95% and 166.7 mL of 20%'], answer: 0, rationale: '95% parts = 40 − 20 = 20. 20% parts = 95 − 40 = 55. Total = 75. 95%: (20/75)×250 = 66.7 mL; 20%: (55/75)×250 = 183.3 mL.' },
+        { id: 'ns-c7', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 90 g of 15% urea cream from 40% and 10% urea creams.', options: ['15 g of 40% and 75 g of 10%', '75 g of 40% and 15 g of 10%', '30 g of 40% and 60 g of 10%', '45 g of 40% and 45 g of 10%'], answer: 0, rationale: '40% parts = 15 − 10 = 5. 10% parts = 40 − 15 = 25. Total = 30. 40%: (5/30)×90 = 15 g; 10%: (25/30)×90 = 75 g.' },
+        { id: 'ns-c8', topic: 'nonsterile', section: 'SECTION C: ALLIGATION', stem: 'Prepare 50 g of 0.5% triamcinolone ointment from a 1% triamcinolone ointment and plain ointment base (0%).', options: ['10 g of 1% and 40 g of base', '25 g of 1% and 25 g of base', '35 g of 1% and 15 g of base', '40 g of 1% and 10 g of base'], answer: 1, rationale: '1% parts = 0.5 − 0 = 0.5. Base parts = 1 − 0.5 = 0.5. Equal parts: 25 g of 1% ointment and 25 g of base.' },
+
+        // Section D: Scaling Formulas & Weighing Small Quantities (8 items)
+        { id: 'ns-d1', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'An oral rinse for 200 mL has NaHCO3 4 g, glycerin 20 mL, syrup 40 mL, water qs 200 mL. What are the scaled quantities for 1,500 mL?', options: ['NaHCO3 30 g, glycerin 150 mL, syrup 300 mL', 'NaHCO3 24 g, glycerin 120 mL, syrup 240 mL', 'NaHCO3 35 g, glycerin 175 mL, syrup 350 mL', 'NaHCO3 20 g, glycerin 100 mL, syrup 200 mL'], answer: 0, rationale: 'Factor = 1,500 ÷ 200 = 7.5. NaHCO3: 4×7.5 = 30 g; glycerin: 20×7.5 = 150 mL; syrup: 40×7.5 = 300 mL; water qs 1,500 mL.' },
+        { id: 'ns-d2', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'A 1% hydrocortisone cream formula for 30 g contains 0.3 g hydrocortisone and base qs 30 g. How much hydrocortisone is needed for 450 g?', options: ['3.0 g', '4.5 g', '6.0 g', '15.0 g'], answer: 1, rationale: 'Factor = 450 ÷ 30 = 15. Hydrocortisone = 0.3 g × 15 = 4.5 g; base qs 450 g.' },
+        { id: 'ns-d3', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'A 1,000 mL formula contains NaHCO3 25 g, glycerin 100 mL, peppermint water qs 1,000 mL. Calculate NaHCO3 and glycerin for 120 mL.', options: ['NaHCO3 3 g, glycerin 12 mL', 'NaHCO3 2.5 g, glycerin 10 mL', 'NaHCO3 4 g, glycerin 15 mL', 'NaHCO3 6 g, glycerin 24 mL'], answer: 0, rationale: 'Factor = 120 ÷ 1,000 = 0.12. NaHCO3: 25×0.12 = 3 g; glycerin: 100×0.12 = 12 mL; peppermint water qs 120 mL.' },
+        { id: 'ns-d4', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'A paste has zinc oxide 25 parts, starch 25 parts, and white petrolatum 50 parts by weight. How many grams of each for 240 g?', options: ['60 g, 60 g, 120 g', '50 g, 50 g, 140 g', '80 g, 80 g, 80 g', '40 g, 40 g, 160 g'], answer: 0, rationale: 'Total = 100 parts. Zinc oxide: 25% of 240 = 60 g; starch: 60 g; white petrolatum: 50% of 240 = 120 g.' },
+        { id: 'ns-d5', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'A formula calls for 0.25 g of drug in every 5 mL. How many grams are needed for 150 mL?', options: ['5.0 g', '7.5 g', '10.0 g', '12.5 g'], answer: 1, rationale: '0.25 g ÷ 5 mL = 0.05 g/mL. 0.05 × 150 = 7.5 g.' },
+        { id: 'ns-d6', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'A balance has a sensitivity requirement (SR) of 6 mg. What is the MWQ if an error of 5% is acceptable?', options: ['60 mg', '100 mg', '120 mg', '300 mg'], answer: 2, rationale: 'MWQ = SR ÷ Acceptable Error = 6 mg ÷ 0.05 = 120 mg.' },
+        { id: 'ns-d7', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'You need 30 mg of drug. You weigh 120 mg and dissolve it in water to make 20 mL. What volume contains 30 mg?', options: ['2.5 mL', '5 mL', '10 mL', '15 mL'], answer: 1, rationale: '120 mg ÷ 20 mL = 6 mg/mL. 30 mg ÷ 6 mg/mL = 5 mL. Discard the remaining 15 mL.' },
+        { id: 'ns-d8', topic: 'nonsterile', section: 'SECTION D: SCALING & MWQ', stem: 'You need 30 mg of drug, MWQ is 120 mg. Using a 1:10 trituration (120 mg drug + 1,080 mg diluent), how much trituration contains 30 mg of drug?', options: ['150 mg', '300 mg', '450 mg', '600 mg'], answer: 1, rationale: '1:10 trituration = 10% drug. 30 mg ÷ 0.10 = 300 mg of trituration.' },
+
+        // Section E: Oral Liquids & Paediatric Doses (8 items)
+        { id: 'ns-e1', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'How many 10 mg baclofen tablets are needed to prepare 60 mL of a 5 mg/mL oral suspension?', options: ['15 tablets', '20 tablets', '30 tablets', '60 tablets'], answer: 2, rationale: 'Total drug = 60 mL × 5 mg/mL = 300 mg. 300 mg ÷ 10 mg/tab = 30 tablets.' },
+        { id: 'ns-e2', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'How many 25 mg spironolactone tablets are needed to prepare 100 mL of a 5 mg/mL oral suspension?', options: ['10 tablets', '20 tablets', '25 tablets', '40 tablets'], answer: 1, rationale: 'Total drug = 100 mL × 5 mg/mL = 500 mg. 500 mg ÷ 25 mg/tab = 20 tablets.' },
+        { id: 'ns-e3', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'A 14 kg child is prescribed 0.5 mg/kg per dose. The suspension is 5 mg/mL. What volume is given per dose?', options: ['0.7 mL', '1.4 mL', '2.8 mL', '3.5 mL'], answer: 1, rationale: 'Dose = 14 kg × 0.5 mg/kg = 7 mg. Volume = 7 mg ÷ 5 mg/mL = 1.4 mL per dose.' },
+        { id: 'ns-e4', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'A 12 kg child is prescribed 2 mg/kg/day divided every 12 hours. The suspension is 5 mg/mL. What volume is given per dose?', options: ['1.2 mL', '2.4 mL', '4.8 mL', '6.0 mL'], answer: 1, rationale: 'Daily dose = 12 × 2 = 24 mg/day → 12 mg per dose (q12h). 12 mg ÷ 5 mg/mL = 2.4 mL per dose.' },
+        { id: 'ns-e5', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'A 60 mL bottle of a 2 mg/mL suspension is dispensed. The dose is 3 mg twice daily. How many days will the bottle last?', options: ['10 days', '15 days', '20 days', '30 days'], answer: 2, rationale: 'Per dose = 3 mg ÷ 2 mg/mL = 1.5 mL. Daily = 3 mL/day. 60 mL ÷ 3 mL/day = 20 days.' },
+        { id: 'ns-e6', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'How many 20 mg capsules are needed to prepare 100 mL of a 1 mg/mL oral liquid?', options: ['2 capsules', '5 capsules', '10 capsules', '20 capsules'], answer: 1, rationale: 'Total drug = 100 mL × 1 mg/mL = 100 mg. 100 mg ÷ 20 mg/cap = 5 capsules.' },
+        { id: 'ns-e7', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: '50 tablets of 25 mg are crushed and made up to 250 mL. What is the concentration in mg/mL?', options: ['2.5 mg/mL', '5 mg/mL', '10 mg/mL', '12.5 mg/mL'], answer: 1, rationale: 'Total drug = 50 × 25 mg = 1,250 mg. 1,250 mg ÷ 250 mL = 5 mg/mL.' },
+        { id: 'ns-e8', topic: 'nonsterile', section: 'SECTION E: ORAL LIQUIDS & PEDS', stem: 'A 120 mL suspension is prepared from crushed tablets occupying ~6 mL. Approximately how much vehicle is added, and how do you finish?', options: ['Add 120 mL vehicle directly', 'About 114 mL; add in portions and qs to 120 mL in a graduated cylinder', 'About 126 mL to account for evaporation', 'About 100 mL and shake vigorously'], answer: 1, rationale: '120 − 6 = ~114 mL. Always add vehicle in portions and bring to the final mark (qs 120 mL) in a graduated cylinder because powder volume varies.' },
+
+        // Section F: Capsules, Powders, Ointments & Suppositories (8 items)
+        { id: 'ns-f1', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'Prepare 30 capsules, each containing 25 mg drug with total fill weight 150 mg. How much drug and filler are needed?', options: ['750 mg drug + 3,750 mg filler', '750 mg drug + 4,500 mg filler', '500 mg drug + 4,000 mg filler', '1,000 mg drug + 3,500 mg filler'], answer: 0, rationale: 'Drug = 30 × 25 mg = 750 mg. Total fill = 30 × 150 mg = 4,500 mg. Filler = 4,500 − 750 = 3,750 mg.' },
+        { id: 'ns-f2', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'Prepare 20 capsules of 12.5 mg each from 50 mg tablets (ignore excipients). How many tablets are needed?', options: ['2.5 tablets', '5 tablets', '10 tablets', '12.5 tablets'], answer: 1, rationale: 'Total drug = 20 × 12.5 mg = 250 mg. 250 mg ÷ 50 mg/tablet = 5 tablets.' },
+        { id: 'ns-f3', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'Prepare 12 divided powders, each with 0.5 g drug and lactose added to make 1 g per powder. Total drug and lactose?', options: ['6 g drug + 6 g lactose', '3 g drug + 9 g lactose', '6 g drug + 12 g lactose', '12 g drug + 12 g lactose'], answer: 0, rationale: 'Drug = 12 × 0.5 g = 6 g. Lactose = 12 × 0.5 g = 6 g (12 g total).' },
+        { id: 'ns-f4', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'Prepare 60 g of 0.1% w/w triamcinolone ointment. How many mg are needed, and how do you obtain it with MWQ = 120 mg?', options: ['60 mg (below MWQ): weigh 600 mg of 1:10 trituration', '60 mg (above MWQ): weigh directly', '600 mg: weigh directly', '6 mg: weigh 60 mg of 1:10 trituration'], answer: 0, rationale: '0.1% × 60 g = 0.06 g = 60 mg (< 120 mg MWQ). Make a 1:10 trituration (120 mg drug + 1,080 mg diluent) and weigh 600 mg (reduce base by 600 mg).' },
+        { id: 'ns-f5', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'Prepare 200 g of 5% w/w sulfur ointment. State the weight of sulfur and base.', options: ['10 g sulfur + 190 g base', '5 g sulfur + 195 g base', '20 g sulfur + 180 g base', '10 g sulfur + 200 g base'], answer: 0, rationale: 'Sulfur = 5% × 200 g = 10 g. Base = 200 − 10 = 190 g.' },
+        { id: 'ns-f6', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'A cream contains 15 g urea, 5 g lactic acid, and 130 g base. What is the % w/w of urea and lactic acid?', options: ['10% urea and 3.3% lactic acid', '11.5% urea and 3.8% lactic acid', '15% urea and 5% lactic acid', '7.5% urea and 2.5% lactic acid'], answer: 0, rationale: 'Total weight = 15 + 5 + 130 = 150 g. Urea: 15÷150 = 10% w/w. Lactic acid: 5÷150 = 3.3% w/w.' },
+        { id: 'ns-f7', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'The theoretical weight of a compounded cream is 120 g and 114 g is obtained. What is the percentage yield?', options: ['90%', '92.5%', '95%', '96%'], answer: 2, rationale: '% yield = (114 ÷ 120) × 100 = 95%.' },
+        { id: 'ns-f8', topic: 'nonsterile', section: 'SECTION F: CAPSULES, OINTMENTS & SUPP', stem: 'Prepare 12 suppositories with 200 mg drug each. Mold holds 2 g cocoa butter; drug density factor = 1.6. How much cocoa butter is needed?', options: ['20.1 g', '21.6 g', '22.5 g', '24.0 g'], answer: 2, rationale: 'Mold capacity = 12×2 g = 24 g. Total drug = 12×0.2 g = 2.4 g. Displaced cocoa butter = 2.4 ÷ 1.6 = 1.5 g. Needed = 24 − 1.5 = 22.5 g.' },
+      ];
+
+      /* ======================================================================
+         3. STATE MANAGEMENT & LOCALSTORAGE
+         ====================================================================== */
+      function getDefaultState() {
+        return {
+          version: SCHEMA_VERSION,
+          activeTopic: 'nonsterile',
+          topicIndex: { abbr: 0, brand: 0, ivcalc: 0, nonsterile: 0 },
+          answers: {}, // { [questionId]: selectedOptionIndex }
+          completedTopics: {}, // { [topicId]: true }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.version !== SCHEMA_VERSION) return getDefaultState();
+          return {
+            ...getDefaultState(),
+            ...parsed,
+            topicIndex: { ...getDefaultState().topicIndex, ...(parsed.topicIndex || {}) },
+            answers: parsed.answers || {},
+            completedTopics: parsed.completedTopics || {},
+          };
+        } catch (err) {
+          console.warn('Could not load state from localStorage:', err);
+          return getDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let pendingOption = null; // temporary highlight before clicking Submit
+      let currentView = 'dashboard'; // 'dashboard' | 'quiz' (always land on Dashboard)
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save state to localStorage:', err);
+        }
+      }
+
+      function getTopicQuestions(topicId) {
+        return QUESTIONS.filter(q => q.topic === topicId);
+      }
+
+      function getTopicStats(topicId) {
+        const qs = getTopicQuestions(topicId);
+        let answered = 0;
+        let correct = 0;
+        let missed = 0;
+        qs.forEach(q => {
+          if (Object.prototype.hasOwnProperty.call(state.answers, q.id)) {
+            answered++;
+            if (state.answers[q.id] === q.answer) correct++;
+            else missed++;
+          }
+        });
+        return {
+          total: qs.length,
+          answered,
+          correct,
+          missed,
+          completed: Boolean(state.completedTopics[topicId]),
+        };
+      }
+
+      function getIconSvg(name, isActive) {
+        const cls = isActive ? 'w-4 h-4 text-white' : 'w-4 h-4 text-gray-500';
+        switch (name) {
+          case 'tag':
+            return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>`;
+          case 'pill':
+            return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+          case 'drop':
+            return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>`;
+          default:
+            return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>`;
+        }
+      }
+
+      /* ======================================================================
+         4. RENDER FUNCTIONS
+         ====================================================================== */
+      function renderDashboardCards() {
+        const grid = document.getElementById('dashboardModuleGrid');
+        if (!grid) return;
+
+        grid.innerHTML = TOPICS.map(t => {
+          const stats = getTopicStats(t.id);
+          const pct = stats.total > 0 ? Math.round((stats.answered / stats.total) * 100) : 0;
+
+          return `
+            <button type="button" data-topic="${t.id}"
+              class="dashboard-topic-btn group text-left bg-white border border-gray-200 hover:border-brand-300 hover:bg-brand-50/30 rounded-2xl p-6 sm:p-8 card-shadow transition-all flex flex-col justify-between gap-6 focus:outline-none focus:ring-2 focus:ring-brand-400">
+              <div class="flex items-start justify-between gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-brand-50 border border-brand-200 flex items-center justify-center shrink-0 group-hover:bg-brand-600 group-hover:border-brand-600 transition-colors">
+                  <span class="group-hover:hidden">${getIconSvg(t.icon, false)}</span>
+                  <span class="hidden group-hover:inline">${getIconSvg(t.icon, true)}</span>
+                </div>
+                ${stats.completed
+                  ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">Completed</span>`
+                  : `<span class="font-mono text-sm font-semibold text-gray-700 tabular-nums">${stats.answered} / ${stats.total}</span>`
+                }
+              </div>
+
+              <div class="space-y-3">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-900 leading-snug group-hover:text-brand-700 transition-colors">
+                  ${t.title}
+                </h2>
+                <div class="space-y-1.5">
+                  <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full ${stats.completed ? 'bg-emerald-500' : 'bg-brand-500'} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                  </div>
+                  ${stats.completed ? `<p class="font-mono text-xs text-gray-500 tabular-nums text-right">${stats.answered} / ${stats.total}</p>` : ''}
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.dashboard-topic-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const topicId = btn.getAttribute('data-topic');
+            if (!topicId) return;
+            state.activeTopic = topicId;
+            pendingOption = null;
+            currentView = 'quiz';
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderSidebarNav() {
+        const list = document.getElementById('sidebarModuleList');
+        const mobilePills = document.getElementById('mobileModulePills');
+
+        if (list) {
+          list.innerHTML = TOPICS.map(t => {
+            const stats = getTopicStats(t.id);
+            const isActive = state.activeTopic === t.id;
+            const statusText = stats.completed
+              ? `Completed &middot; ${stats.answered}/${stats.total}`
+              : stats.answered > 0
+                ? `In Progress &middot; ${stats.answered}/${stats.total}`
+                : `Not Started &middot; 0/${stats.total}`;
+
+            const cardClasses = isActive
+              ? 'bg-brand-600 border-brand-600 text-white shadow-sm'
+              : 'bg-white border-gray-200 text-gray-900 hover:border-brand-300 hover:bg-brand-50/30 card-shadow';
+
+            const iconWrapClasses = isActive ? 'bg-white/20' : 'bg-gray-100';
+            const subClasses = isActive ? 'text-brand-100' : 'text-gray-500';
+
+            const checkBadge = stats.completed
+              ? `<span class="shrink-0 ${isActive ? 'text-white' : 'text-emerald-600'}" title="Completed">
+                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                 </span>`
+              : '';
+
+            return `
+              <button type="button" data-topic="${t.id}"
+                class="topic-nav-btn w-full text-left rounded-2xl border p-3.5 transition-all flex items-start justify-between gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand-400 ${cardClasses}">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${iconWrapClasses}">
+                    ${getIconSvg(t.icon, isActive)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold leading-snug truncate">${t.shortTitle}</div>
+                    <div class="text-xs mt-1 font-medium ${subClasses}">${statusText}</div>
+                  </div>
+                </div>
+                ${checkBadge}
+              </button>
+            `;
+          }).join('');
+
+          list.querySelectorAll('.topic-nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nextTopic = btn.getAttribute('data-topic');
+              if (nextTopic && nextTopic !== state.activeTopic) {
+                state.activeTopic = nextTopic;
+                pendingOption = null;
+                saveState();
+                renderAll();
+              }
+            });
+          });
+        }
+
+        if (mobilePills) {
+          mobilePills.innerHTML = TOPICS.map(t => {
+            const stats = getTopicStats(t.id);
+            const isActive = state.activeTopic === t.id;
+            const pillCls = isActive
+              ? 'bg-brand-600 border-brand-600 text-white'
+              : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50';
+            return `
+              <button type="button" data-topic="${t.id}"
+                class="mobile-topic-pill shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${pillCls}">
+                <span>${t.shortTitle}</span>
+                <span class="font-mono text-[10px] opacity-80">${stats.answered}/${stats.total}</span>
+              </button>
+            `;
+          }).join('');
+
+          mobilePills.querySelectorAll('.mobile-topic-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nextTopic = btn.getAttribute('data-topic');
+              if (nextTopic && nextTopic !== state.activeTopic) {
+                state.activeTopic = nextTopic;
+                pendingOption = null;
+                saveState();
+                renderAll();
+              }
+            });
+          });
+        }
+      }
+
+      function renderKPIs() {
+        let totalAnswered = 0;
+        let totalCompleted = 0;
+        let reviewedAnswered = 0;
+        let reviewedCorrect = 0;
+        let missedQueue = 0;
+
+        TOPICS.forEach(t => {
+          const s = getTopicStats(t.id);
+          totalAnswered += s.answered;
+          if (s.completed) {
+            totalCompleted++;
+            reviewedAnswered += s.answered;
+            reviewedCorrect += s.correct;
+            missedQueue += s.missed;
+          }
+        });
+
+        document.getElementById('kpiAnswered').textContent = String(totalAnswered);
+        document.getElementById('kpiCompleted').textContent = String(totalCompleted);
+        document.getElementById('kpiMissed').textContent = String(missedQueue);
+
+        const accEl = document.getElementById('kpiAccuracy');
+        const accSub = document.getElementById('kpiAccuracySub');
+        if (reviewedAnswered > 0) {
+          const pct = ((reviewedCorrect / reviewedAnswered) * 100).toFixed(1);
+          accEl.textContent = `${pct}%`;
+          accSub.textContent = `${reviewedCorrect} correct of ${reviewedAnswered} reviewed`;
+        } else {
+          accEl.textContent = '—';
+          accSub.textContent = 'Complete a topic to reveal';
+        }
+      }
+
+      function renderMainCanvas() {
+        const container = document.getElementById('mainCanvas');
+        const topic = TOPICS.find(t => t.id === state.activeTopic) || TOPICS[0];
+        const qs = getTopicQuestions(topic.id);
+        const stats = getTopicStats(topic.id);
+
+        if (stats.completed) {
+          renderReviewMode(container, topic, qs, stats);
+          return;
+        }
+
+        let idx = state.topicIndex[topic.id] || 0;
+        if (idx >= qs.length) idx = qs.length - 1;
+        if (idx < 0) idx = 0;
+        state.topicIndex[topic.id] = idx;
+
+        const q = qs[idx];
+        const savedChoice = Object.prototype.hasOwnProperty.call(state.answers, q.id) ? state.answers[q.id] : null;
+        const activeChoice = pendingOption !== null ? pendingOption : savedChoice;
+        const letters = ['A', 'B', 'C', 'D'];
+        const isLast = idx === qs.length - 1;
+
+        container.innerHTML = `
+          <div class="bg-white border border-gray-200 rounded-2xl card-shadow flex flex-col overflow-hidden">
+            <!-- Section Header Bar -->
+            <div class="px-5 sm:px-7 py-3.5 bg-gray-50/80 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-mono text-[11px] sm:text-xs font-medium uppercase tracking-wider text-gray-600">
+                ${q.section} &middot; <span class="text-gray-900">Question ${idx + 1} of ${qs.length}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-24 sm:w-32 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-brand-500 rounded-full transition-all duration-300" style="width:${Math.round((stats.answered / qs.length) * 100)}%"></div>
+                </div>
+                <span class="font-mono text-[11px] text-gray-500 tabular-nums">${stats.answered}/${qs.length}</span>
+              </div>
+            </div>
+
+            <!-- Question Stem & Choices -->
+            <div class="p-5 sm:p-7 flex-1 flex flex-col gap-5">
+              <h2 class="text-base sm:text-xl font-semibold text-gray-900 leading-relaxed">
+                ${q.stem}
+              </h2>
+
+              <div id="optionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${q.options.map((opt, oIdx) => {
+                  const isSelected = activeChoice === oIdx;
+                  const rowCls = isSelected
+                    ? 'bg-brand-50 border-brand-300 ring-1 ring-brand-300'
+                    : 'bg-white border-gray-200 hover:border-brand-200 hover:bg-gray-50/60';
+                  const badgeCls = isSelected
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-gray-100 text-gray-700 border-gray-200';
+                  return `
+                    <button type="button" data-opt="${oIdx}"
+                      class="option-btn w-full text-left rounded-xl border p-3.5 sm:p-4 transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-brand-400 ${rowCls}">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-8 h-8 rounded-lg border font-mono text-xs font-semibold flex items-center justify-center shrink-0 ${badgeCls}">
+                          ${letters[oIdx]}
+                        </span>
+                        <span class="text-sm sm:text-[15px] font-medium text-gray-800 leading-snug">
+                          ${opt}
+                        </span>
+                      </div>
+                      ${isSelected ? `<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 text-[11px] font-semibold">Selected</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="px-5 sm:px-7 py-4 bg-gray-50/60 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button id="prevBtn" type="button" ${idx === 0 ? 'disabled' : ''}
+                  class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                  Previous
+                </button>
+                <button id="skipBtn" type="button"
+                  class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                  Skip Question
+                </button>
+              </div>
+              <button id="submitNextBtn" type="button" ${activeChoice === null ? 'disabled' : ''}
+                class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors shadow-sm">
+                ${isLast ? 'Submit & Review Topic' : 'Submit & Next Question'}
+              </button>
+            </div>
+          </div>
+        `;
+
+        // Bind option selection
+        container.querySelectorAll('.option-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pendingOption = Number(btn.getAttribute('data-opt'));
+            renderMainCanvas();
+          });
+        });
+
+        // Bind Previous
+        const prevBtn = document.getElementById('prevBtn');
+        if (prevBtn) {
+          prevBtn.addEventListener('click', () => {
+            if (idx > 0) {
+              state.topicIndex[topic.id] = idx - 1;
+              pendingOption = null;
+              saveState();
+              renderMainCanvas();
+            }
+          });
+        }
+
+        // Bind Skip
+        const skipBtn = document.getElementById('skipBtn');
+        if (skipBtn) {
+          skipBtn.addEventListener('click', () => {
+            pendingOption = null;
+            if (idx < qs.length - 1) {
+              state.topicIndex[topic.id] = idx + 1;
+            } else {
+              state.topicIndex[topic.id] = 0;
+            }
+            saveState();
+            renderMainCanvas();
+          });
+        }
+
+        // Bind Submit & Next
+        const submitBtn = document.getElementById('submitNextBtn');
+        if (submitBtn) {
+          submitBtn.addEventListener('click', () => {
+            if (activeChoice === null) return;
+            state.answers[q.id] = activeChoice;
+            pendingOption = null;
+
+            const updatedStats = getTopicStats(topic.id);
+            if (isLast || updatedStats.answered === qs.length) {
+              // If user reaches end and all questions answered (or explicitly finishes last item), open review
+              if (updatedStats.answered === qs.length) {
+                state.completedTopics[topic.id] = true;
+              } else {
+                // Jump to first unanswered question
+                const firstUnanswered = qs.findIndex(item => !Object.prototype.hasOwnProperty.call(state.answers, item.id));
+                if (firstUnanswered !== -1) state.topicIndex[topic.id] = firstUnanswered;
+              }
+            } else {
+              state.topicIndex[topic.id] = idx + 1;
+            }
+
+            saveState();
+            renderAll();
+          });
+        }
+      }
+
+      function renderReviewMode(container, topic, qs, stats) {
+        const pct = stats.total > 0 ? ((stats.correct / stats.total) * 100).toFixed(1) : '0.0';
+        const letters = ['A', 'B', 'C', 'D'];
+        const topicIdx = TOPICS.findIndex(t => t.id === topic.id);
+        const nextTopic = TOPICS[(topicIdx + 1) % TOPICS.length];
+
+        container.innerHTML = `
+          <div class="bg-white border border-gray-200 rounded-2xl card-shadow overflow-hidden flex flex-col">
+            <!-- Review Header -->
+            <div class="px-5 sm:px-7 py-5 bg-brand-50/70 border-b border-brand-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <p class="font-mono text-[11px] uppercase tracking-wider text-brand-700 font-semibold">End-of-Topic Review Mode</p>
+                <h2 class="text-xl font-bold text-gray-900 mt-0.5">${topic.title}</h2>
+                <p class="text-sm text-gray-600 mt-1">
+                  Score: <strong class="text-gray-900">${stats.correct} / ${stats.total}</strong> (${pct}%)
+                  &middot; Missed: <strong class="text-brand-700">${stats.missed}</strong>
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button id="resetTopicBtn" type="button"
+                  class="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors">
+                  Reset Topic
+                </button>
+                <button id="nextTopicBtn" type="button"
+                  class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors shadow-sm">
+                  Go to ${nextTopic.shortTitle} &rarr;
+                </button>
+              </div>
+            </div>
+
+            <!-- Worked-out Questions List -->
+            <div class="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
+              ${qs.map((q, i) => {
+                const userChoice = state.answers[q.id];
+                const isCorrect = userChoice === q.answer;
+                const badge = isCorrect
+                  ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">Correct</span>`
+                  : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold">Missed</span>`;
+
+                return `
+                  <div class="p-5 sm:px-7">
+                    <div class="flex items-start justify-between gap-3">
+                      <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Q${i + 1} &middot; ${q.section}</p>
+                      ${badge}
+                    </div>
+                    <h3 class="text-sm sm:text-base font-semibold text-gray-900 mt-1.5">${q.stem}</h3>
+                    <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                      <div class="px-3 py-2 rounded-lg ${isCorrect ? 'bg-emerald-50/70 border border-emerald-200 text-emerald-900' : 'bg-red-50/60 border border-red-200 text-red-900'}">
+                        <span class="font-mono text-xs uppercase opacity-75">Your Answer:</span>
+                        <div class="font-medium mt-0.5">${letters[userChoice]} &mdash; ${q.options[userChoice]}</div>
+                      </div>
+                      <div class="px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200 text-emerald-900">
+                        <span class="font-mono text-xs uppercase opacity-75">Correct Answer:</span>
+                        <div class="font-medium mt-0.5">${letters[q.answer]} &mdash; ${q.options[q.answer]}</div>
+                      </div>
+                    </div>
+                    <div class="mt-3 px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-xs sm:text-sm text-gray-700 leading-relaxed">
+                      <span class="font-semibold text-gray-900">Worked Solution / Rationale:</span> ${q.rationale}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('resetTopicBtn').addEventListener('click', () => openResetModal(topic));
+        document.getElementById('nextTopicBtn').addEventListener('click', () => {
+          state.activeTopic = nextTopic.id;
+          pendingOption = null;
+          saveState();
+          renderAll();
+        });
+      }
+
+      function renderStatusBanner() {
+        const banner = document.getElementById('statusBanner');
+        const stats = getTopicStats(state.activeTopic);
+        if (stats.completed) {
+          banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/80 text-emerald-800 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-2.5 text-sm';
+          banner.innerHTML = `
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span><strong>Topic Complete</strong> &middot; Worked solutions and rationales are unlocked above.</span>
+          `;
+        } else {
+          banner.className = 'rounded-2xl border border-brand-200 bg-brand-50/80 text-brand-900 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-2.5 text-sm';
+          banner.innerHTML = `
+            <svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Self-Practice Active &middot; Worked solutions and rationales will be unlocked at the end of this topic.</span>
+          `;
+        }
+      }
+
+      /* ======================================================================
+         5. CUSTOM RESET MODAL
+         ====================================================================== */
+      let topicToReset = null;
+      const modal = document.getElementById('confirmModal');
+      const modalTitle = document.getElementById('confirmTitle');
+      const modalBody = document.getElementById('confirmBody');
+
+      function openResetModal(topic) {
+        topicToReset = topic;
+        modalTitle.textContent = `Reset "${topic.title}"?`;
+        modalBody.textContent = `This will clear your saved answers and review status for ${topic.title} only. Your progress in the other 3 topics will stay saved.`;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeResetModal() {
+        topicToReset = null;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeResetModal);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        if (topicToReset) {
+          const qs = getTopicQuestions(topicToReset.id);
+          qs.forEach(q => delete state.answers[q.id]);
+          delete state.completedTopics[topicToReset.id];
+          state.topicIndex[topicToReset.id] = 0;
+          pendingOption = null;
+          saveState();
+          renderAll();
+        }
+        closeResetModal();
+      });
+
+      /* ======================================================================
+         6. BOOT
+         ====================================================================== */
+      function bindBackButtons() {
+        const goBack = () => {
+          currentView = 'dashboard';
+          pendingOption = null;
+          renderAll();
+        };
+        const desktopBack = document.getElementById('backToDashboardBtn');
+        const mobileBack = document.getElementById('mobileBackToDashboardBtn');
+        if (desktopBack) desktopBack.addEventListener('click', goBack);
+        if (mobileBack) mobileBack.addEventListener('click', goBack);
+      }
+
+      function renderAll() {
+        const dashEl = document.getElementById('dashboardView');
+        const quizEl = document.getElementById('quizView');
+
+        if (currentView === 'dashboard') {
+          dashEl.classList.remove('hidden');
+          quizEl.classList.add('hidden');
+          renderDashboardCards();
+          renderKPIs();
+        } else {
+          dashEl.classList.add('hidden');
+          quizEl.classList.remove('hidden');
+          renderSidebarNav();
+          renderMainCanvas();
+          renderStatusBanner();
+        }
+      }
+
+      bindBackButtons();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
